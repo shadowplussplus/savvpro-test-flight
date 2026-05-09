@@ -1,56 +1,31 @@
-# Step-by-Step Guide: How to Fork, Clone, and Submit Your Assessment
+# FlightHub
 
-Follow these instructions to participate in the test.
+Internal flight search & booking tool.
 
-### 1. **Fork the Repository**
-1. Go to the repository: [https://github.com/savvpro/savvpro-test-flight](https://github.com/savvpro/savvpro-test-flight)
-2. In the top-right corner of the page, click the **Fork** button.
-3. This will create a copy of the repository in your GitHub account.
+## Prerequisites
+- Python 3.10+
+- Node.js 18+
 
-### 2. **Clone Your Fork**
-1. After forking, go to your GitHub account and open your **forked repository**.
-2. Click on the green **Code** button and copy the URL.
-3. Open your terminal and run the following command to clone your fork:
-   ```bash
-   git clone https://github.com/your-username/savvpro-test-flight.git
-   ```
-4. Navigate into the cloned directory:
-   ```bash
-   cd savvpro-test-flight
-   ```
+## Backend Setup
+1. `cd backend`
+2. `python -m venv venv`
+3. Activate environment (`venv\Scripts\activate` on Windows, `source venv/bin/activate` on Mac/Linux)
+4. `pip install -r requirements.txt`
+5. `python seed.py`
+6. `uvicorn main:app --reload --port 8000`
 
-### 3. **Read the Task**
-1. Open and read [`TASK.md`](https://github.com/savvpro/savvpro-test-flight/blob/main/TASK.md) carefully before writing any code.
+## Frontend Setup
+1. `cd frontend`
+2. `npm install`
+3. `node server.js`
+4. Open `http://localhost:3000`
 
-### 4. **Create a New Branch**
-1. Before making any changes, create a new branch using the following naming pattern:
-   ```
-   candidate-<your-github-username>
-   ```
-   Run:
-   ```bash
-   git checkout -b candidate-<your-github-username>
-   ```
-   **Example:**
-   ```bash
-   git checkout -b candidate-johndoe
-   ```
+## Running Tests
+1. `cd tests`
+2. `pytest test_api.py -v`
 
-### 5. **Complete the Task**
-Build the full application on your branch. 
-
-### 6. **Push Your Branch**
-1. Commit your final changes:
-   ```bash
-   git add .
-   git commit -m "feat: complete FlightHub assessment"
-   ```
-2. Push your branch to your fork:
-   ```bash
-   git push origin candidate-<your-github-username>
-   ```
-
----
-
-### **Important Notes**
-- **No submissions will be accepted after the deadline.**
+## Assumptions
+- The application is an internal tool, meaning authentication is omitted for simplicity.
+- Flight times and prices are mocked realistically but operate entirely locally.
+- A basic Vanilla JS architecture is used rather than React/Vue to keep overhead low.
+- Timezones are inherently local to the server for the purpose of the MVP.
