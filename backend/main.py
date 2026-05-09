@@ -1,12 +1,13 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
-from sqlalchemy import func
-from typing import List
+from sqlalchemy import func, or_
+from typing import List, Optional
+import uuid
 
 from database import engine, Base, get_db
-from models import Flight
-from schemas import FlightOut, SearchParams
+from models import Flight, Booking
+from schemas import FlightOut, SearchParams, BookingCreate, BookingOut
 
 Base.metadata.create_all(bind=engine)
 
@@ -44,3 +45,76 @@ def search_flights(params: SearchParams = Depends(), db: Session = Depends(get_d
         return {"flights": [], "message": "No flights found matching your search."}
     
     return {"flights": flight_dicts, "message": None}
+
+@app.post("/bookings", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
+def create_booking(booking_in: BookingCreate, db: Session = Depends(get_db)):
+    flight = db.query(Flight).filter(Flight.id == booking_in.flight_id).first()
+    if not flight:
+        raise HTTPException(status_code=404, detail="Flight not found")
+        
+    if flight.seats_available <= 0:
+        raise HTTPException(status_code=409, detail="This flight is fully booked")
+        
+    existing_seat = db.query(Booking).filter(
+        Booking.flight_id == booking_in.flight_id,
+        Booking.seat_number == booking_in.seat_number,
+        Booking.status == "confirmed"
+    ).first()
+    
+    if existing_seat:
+        raise HTTPException(status_code=409, detail="This seat is already taken")
+        
+    ref = "FH-" + str(uuid.uuid4())[:6].upper()
+    
+    new_booking = Booking(
+        booking_reference=ref,
+        flight_id=booking_in.flight_id,
+        passenger_name=booking_in.passenger_name,
+        passport_number=booking_in.passport_number,
+        seat_number=booking_in.seat_number,
+        status="confirmed"
+    )
+    
+    db.add(new_booking)
+    flight.seats_available -= 1
+    db.commit()
+    db.refresh(new_booking)
+    
+    return new_booking
+
+@app.get("/bookings", response_model=List[BookingOut])
+def get_bookings(
+    ref: Optional[str] = None, 
+    name: Optional[str] = None, 
+    db: Session = Depends(get_db)
+):
+    if not ref and not name:
+        raise HTTPException(status_code=400, detail="Please provide a booking reference or passenger name")
+        
+    query = db.query(Booking)
+    conditions = []
+    
+    if ref:
+        conditions.append(Booking.booking_reference == ref)
+    if name:
+        conditions.append(Booking.passenger_name.ilike(f"%{name}%"))
+        
+    query = query.filter(or_(*conditions))
+    return query.all()
+
+@app.delete("/bookings/{booking_reference}", response_model=BookingOut)
+def cancel_booking(booking_reference: str, db: Session = Depends(get_db)):
+    booking = db.query(Booking).filter(Booking.booking_reference == booking_reference).first()
+    if not booking:
+        raise HTTPException(status_code=404, detail="Booking not found")
+        
+    if booking.status == "cancelled":
+        raise HTTPException(status_code=400, detail="Booking is already cancelled")
+        
+    booking.status = "cancelled"
+    booking.flight.seats_available += 1
+    
+    db.commit()
+    db.refresh(booking)
+    
+    return booking
