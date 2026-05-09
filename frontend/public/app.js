@@ -42,24 +42,47 @@ function formatDate(dateString) {
 }
 
 function renderFlightCard(flight) {
+    const d = new Date(flight.departure_datetime);
+    const dateOptions = { weekday: 'short', day: 'numeric', month: 'short' };
+    const flightDate = d.toLocaleDateString('en-GB', dateOptions);
+    const depTime = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    
+    const arr = new Date(d.getTime() + flight.duration_minutes * 60000);
+    const arrTime = arr.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
     const seatsHtml = flight.seats_available <= 5 
         ? `<span class="badge-seats-low">${flight.seats_available} seats left</span>`
         : `<span style="color: var(--muted); font-size: 0.9rem;">${flight.seats_available} seats available</span>`;
 
     return `
         <div class="card flight-card">
-            <div class="route">${flight.origin} &rarr; ${flight.destination}</div>
-            <div style="color: var(--muted); font-size: 0.9rem; margin-bottom: 12px;">Flight ${flight.flight_number}</div>
-            
-            <div style="margin-bottom: 8px;"><strong>Departure:</strong> ${formatDate(flight.departure_datetime)}</div>
-            <div style="margin-bottom: 16px;"><strong>Duration:</strong> ${formatDuration(flight.duration_minutes)}</div>
-            
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-                <div class="price">PKR ${flight.price_per_seat.toLocaleString()}</div>
-                ${seatsHtml}
+            <div class="card-left">
+                <span class="flight-number">${flight.flight_number}</span>
+                <span class="flight-date">${flightDate}</span>
+                <span class="badge-direct">Direct</span>
             </div>
-            
-            <button class="btn-orange book-now-btn" data-flight-id="${flight.id}" style="width: 100%;">Book Now</button>
+            <div class="card-center">
+                <div class="departure-block">
+                    <span class="time">${depTime}</span>
+                    <span class="city-name">${flight.origin}</span>
+                    <span class="city-code">${flight.origin_code}</span>
+                </div>
+                <div class="flight-line">
+                    <span class="stops-text">Direct</span>
+                    <div class="line-with-icon">──────✈──────</div>
+                    <span class="duration">${formatDuration(flight.duration_minutes)}</span>
+                </div>
+                <div class="arrival-block">
+                    <span class="time">${arrTime}</span>
+                    <span class="city-name">${flight.destination}</span>
+                    <span class="city-code">${flight.destination_code}</span>
+                </div>
+            </div>
+            <div class="card-right">
+                ${seatsHtml}
+                <span class="price"><span class="price-currency">PKR </span>${flight.price_per_seat.toLocaleString()}</span>
+                <button class="btn-orange book-now-btn" data-flight-id="${flight.id}" style="width: 100%;">Book Now</button>
+            </div>
         </div>
     `;
 }
@@ -155,7 +178,9 @@ flightsGrid.addEventListener('click', (e) => {
     if (e.target.classList.contains('book-now-btn')) {
         const flightId = e.target.getAttribute('data-flight-id');
         const card = e.target.closest('.flight-card');
-        const routeLabel = card.querySelector('.route').innerText;
+        const originName = card.querySelector('.departure-block .city-name').innerText;
+        const destName = card.querySelector('.arrival-block .city-name').innerText;
+        const routeLabel = `${originName} → ${destName}`;
         openBookingModal(flightId, routeLabel, card);
     }
 });
