@@ -26,11 +26,26 @@ def seed():
         ("KHI", "DXB", 130),
     ]
 
+    city_map = {
+        "KHI": "Karachi",
+        "LHE": "Lahore",
+        "ISB": "Islamabad",
+        "DXB": "Dubai",
+        "DOH": "Doha",
+        "AUH": "Abu Dhabi",
+        "MUX": "Multan",
+        "SKT": "Sialkot",
+        "PEW": "Peshawar"
+    }
+
     flights_to_create = []
     base_time = datetime.now()
     
     for i in range(15):
         route = routes[i % len(routes)]
+        origin_code, destination_code, duration = route
+        origin = city_map[origin_code]
+        destination = city_map[destination_code]
         
         days_ahead = random.randint(1, 30)
         flight_time = base_time + timedelta(days=days_ahead, hours=random.randint(0, 23))
@@ -41,10 +56,12 @@ def seed():
         
         flight = Flight(
             flight_number=f"PK{100 + i}",
-            origin=route[0],
-            destination=route[1],
+            origin=origin,
+            origin_code=origin_code,
+            destination=destination,
+            destination_code=destination_code,
             departure_datetime=flight_time,
-            duration_minutes=route[2],
+            duration_minutes=duration,
             price_per_seat=round(price, 2),
             seats_available=seats
         )

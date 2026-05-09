@@ -6,7 +6,9 @@ class FlightOut(BaseModel):
     id: int
     flight_number: str
     origin: str
+    origin_code: str
     destination: str
+    destination_code: str
     departure_datetime: datetime
     duration_minutes: int
     price_per_seat: float

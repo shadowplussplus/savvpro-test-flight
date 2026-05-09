@@ -31,9 +31,15 @@ def search_flights(params: SearchParams = Depends(), db: Session = Depends(get_d
     query = db.query(Flight).filter(Flight.seats_available > 0)
     
     if params.origin:
-        query = query.filter(func.lower(Flight.origin) == params.origin.lower())
+        query = query.filter(or_(
+            func.lower(Flight.origin) == params.origin.lower(),
+            func.lower(Flight.origin_code) == params.origin.lower()
+        ))
     if params.destination:
-        query = query.filter(func.lower(Flight.destination) == params.destination.lower())
+        query = query.filter(or_(
+            func.lower(Flight.destination) == params.destination.lower(),
+            func.lower(Flight.destination_code) == params.destination.lower()
+        ))
     if params.date:
         query = query.filter(func.strftime('%Y-%m-%d', Flight.departure_datetime) == params.date)
         
