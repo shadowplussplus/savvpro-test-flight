@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FlightHub</title>
+    <!-- Google Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">✈ FlightHub</div>
+        <div class="nav-links">
+            <a href="#" id="nav-search" class="active">Search Flights</a>
+            <a href="#" id="nav-bookings">My Bookings</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Search Section -->
+        <section id="search-section">
+            <form id="search-form" class="form-container">
+                <input type="text" id="origin" placeholder="Origin (e.g. KHI)">
+                <input type="text" id="destination" placeholder="Destination (e.g. LHE)">
+                <input type="date" id="date">
+                <button type="submit" class="btn-primary">Search</button>
+                <button type="button" id="clear-search" class="btn-orange">Clear</button>
+            </form>
+            <div id="flights-grid">
+                <!-- Flights will be populated here -->
+            </div>
+        </section>
+
+        <!-- Bookings Section -->
+        <section id="bookings-section" class="hidden">
+            <form id="lookup-form" class="form-container">
+                <input type="text" id="lookup-ref" placeholder="Booking Reference">
+                <input type="text" id="lookup-name" placeholder="Passenger Name">
+                <button type="submit" class="btn-primary">Search Bookings</button>
+            </form>
+            <div id="bookings-results">
+                <!-- Bookings will be populated here -->
+            </div>
+        </section>
+    </div>
+
+    <!-- Booking Modal -->
+    <div id="booking-modal" class="modal-overlay hidden">
+        <div class="modal-box">
+            <h2>Book Flight</h2>
+            <form id="booking-form">
+                <input type="hidden" id="book-flight-id">
+                <div class="input-group">
+                    <label for="book-name">Passenger Name</label>
+                    <input type="text" id="book-name" required>
+                </div>
+                <div class="input-group">
+                    <label for="book-passport">Passport Number</label>
+                    <input type="text" id="book-passport" required>
+                </div>
+                <div class="input-group">
+                    <label for="book-seat">Seat Number</label>
+                    <input type="text" id="book-seat" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" id="close-modal" class="btn-danger">Cancel</button>
+                    <button type="submit" class="btn-primary">Confirm Booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
