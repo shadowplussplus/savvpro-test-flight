@@ -16,6 +16,7 @@ class Flight(Base):
     duration_minutes = Column(Integer)
     price_per_seat = Column(Float)
     seats_available = Column(Integer)
+    total_seats = Column(Integer, default=60)
 
     bookings = relationship("Booking", back_populates="flight")
 

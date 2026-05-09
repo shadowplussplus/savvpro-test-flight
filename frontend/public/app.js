@@ -21,6 +21,7 @@ navBookings.addEventListener('click', (e) => {
     searchSection.classList.add('hidden');
     navBookings.classList.add('active');
     navSearch.classList.remove('active');
+    loadBookings('', '');
 });
 
 const flightsGrid = document.getElementById('flights-grid');
@@ -149,29 +150,96 @@ const bookingForm = document.getElementById('booking-form');
 const bookFlightIdInput = document.getElementById('book-flight-id');
 const bookNameInput = document.getElementById('book-name');
 const bookPassportInput = document.getElementById('book-passport');
-const bookSeatInput = document.getElementById('book-seat');
+const seatMapArea = document.getElementById('seat-map-area');
 const submitBookingBtn = bookingForm.querySelector('button[type="submit"]');
 
 let currentBookingCard = null;
+let selectedSeat = null;
 
-function openBookingModal(flightId, flightLabel, cardElement) {
+async function openBookingModal(flightId, flightLabel, cardElement) {
     document.querySelector('#booking-modal h2').innerText = `Book: ${flightLabel}`;
     bookFlightIdInput.value = flightId;
     bookNameInput.value = '';
     bookPassportInput.value = '';
-    bookSeatInput.value = '';
-    bookSeatInput.placeholder = '12A';
+    selectedSeat = null;
     
     const existingError = document.getElementById('modal-error');
     if (existingError) existingError.remove();
     
     currentBookingCard = cardElement;
     modalOverlay.classList.remove('hidden');
+
+    seatMapArea.innerHTML = '<div style="color: var(--muted); padding: 12px 0;">Loading seat map...</div>';
+
+    try {
+        const res = await fetch(`${API}/flights/${flightId}/seats`);
+        if (!res.ok) throw new Error("Failed to load seats");
+        const data = await res.json();
+        seatMapArea.innerHTML = renderSeatMap(data.seats);
+    } catch (e) {
+        seatMapArea.innerHTML = '<div style="color: #EF4444; padding: 12px 0;">Error loading seat map. Please try again.</div>';
+    }
 }
 
 closeModalBtn.addEventListener('click', () => {
     modalOverlay.classList.add('hidden');
 });
+
+function renderSeatMap(seats) {
+    const rows = [];
+    for (let i = 1; i <= 10; i++) {
+        rows.push(`
+            <div class="seat-row">
+                <div class="row-number">${i}</div>
+                ${renderSeatBtn(seats.find(s => s.seat === `${i}A`))}
+                ${renderSeatBtn(seats.find(s => s.seat === `${i}B`))}
+                ${renderSeatBtn(seats.find(s => s.seat === `${i}C`))}
+                <div class="aisle-gap"></div>
+                ${renderSeatBtn(seats.find(s => s.seat === `${i}D`))}
+                ${renderSeatBtn(seats.find(s => s.seat === `${i}E`))}
+                ${renderSeatBtn(seats.find(s => s.seat === `${i}F`))}
+            </div>
+        `);
+    }
+
+    const legendHtml = `
+        <div class="seat-legend">
+            <div class="legend-item"><div class="legend-box available"></div>Available</div>
+            <div class="legend-item"><div class="legend-box selected"></div>Selected</div>
+            <div class="legend-item"><div class="legend-box booked"></div>Booked</div>
+        </div>
+    `;
+
+    return `
+        <div class="seat-map-container">
+            <div class="seat-map-label">Select your seat &mdash; grey = booked</div>
+            <div class="cabin-layout">
+                ${rows.join('')}
+            </div>
+            ${legendHtml}
+            <div id="seat-selection-text" style="color: var(--blue); font-weight: 600; margin-top: 8px;"></div>
+        </div>
+    `;
+}
+
+function renderSeatBtn(seatObj) {
+    if (!seatObj) return '';
+    const classStr = seatObj.status === 'booked' ? 'seat-btn booked' : 'seat-btn available';
+    const disabled = seatObj.status === 'booked' ? 'disabled' : '';
+    return `<button type="button" class="${classStr}" data-seat="${seatObj.seat}" ${disabled}>${seatObj.seat.replace(/^\d+/, '')}</button>`;
+}
+
+seatMapArea.addEventListener('click', (e) => {
+    if (e.target.classList.contains('seat-btn') && !e.target.classList.contains('booked')) {
+        const allSeats = seatMapArea.querySelectorAll('.seat-btn');
+        allSeats.forEach(btn => btn.classList.remove('selected'));
+        e.target.classList.add('selected');
+        selectedSeat = e.target.getAttribute('data-seat');
+        const textDiv = document.getElementById('seat-selection-text');
+        if (textDiv) textDiv.innerText = `Selected: ${selectedSeat}`;
+    }
+});
+
 
 // Event delegation for Book Now buttons
 flightsGrid.addEventListener('click', (e) => {
@@ -195,12 +263,19 @@ bookingForm.addEventListener('submit', async (e) => {
     const existingError = document.getElementById('modal-error');
     if (existingError) existingError.remove();
 
+    if (!selectedSeat) {
+        showModalError("Please select a seat");
+        submitBookingBtn.innerText = originalText;
+        submitBookingBtn.disabled = false;
+        return;
+    }
+
     try {
         const payload = {
             flight_id: parseInt(bookFlightIdInput.value, 10),
             passenger_name: bookNameInput.value.trim(),
             passport_number: bookPassportInput.value.trim(),
-            seat_number: bookSeatInput.value.trim()
+            seat_number: selectedSeat
         };
 
         const res = await fetch(`${API}/bookings`, {
@@ -272,18 +347,37 @@ function renderBookingCard(booking) {
         
     return `
         <div class="card booking-card">
-            <div style="display:flex; justify-content:space-between; margin-bottom:12px;">
-                <div class="price" style="font-size:1.1rem;">Ref: ${booking.booking_reference}</div>
-                ${statusBadge}
+            <div class="booking-col">
+                <div style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:1.1rem; color:var(--dark);">
+                    ${booking.booking_reference}
+                    <button class="btn-copy" data-ref="${booking.booking_reference}" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer; border-radius: 4px; border: 1px solid var(--blue); background: transparent; color: var(--blue);">Copy</button>
+                </div>
+                <div>${statusBadge}</div>
+                <div style="font-size: 0.8rem; color: var(--muted); margin-top:4px;">Booked: ${formatDate(booking.created_at)}</div>
             </div>
-            <div class="route" style="font-size:1.2rem; font-weight:700;">${flight.origin} &rarr; ${flight.destination}</div>
-            <div style="color:var(--muted); margin-bottom:12px;">${formatDate(flight.departure_datetime)}</div>
+
+            <div class="booking-col">
+                <div style="font-size:1.2rem; font-weight:700; color:var(--dark);">
+                    ${flight.origin} &rarr; ${flight.destination}
+                </div>
+                <div style="font-size: 0.9rem; color: var(--blue); font-weight: 600;">
+                    Flight ${flight.flight_number}
+                </div>
+                <div style="font-size:0.9rem; color:var(--muted);">
+                    Departure: ${formatDate(flight.departure_datetime)}
+                </div>
+            </div>
             
-            <div style="margin-bottom:6px;"><strong>Passenger:</strong> ${booking.passenger_name}</div>
-            <div><strong>Seat:</strong> ${booking.seat_number}</div>
-            
-            <div class="cancel-error" style="color:#EF4444; font-weight:600; margin-top:8px;"></div>
-            ${cancelBtn}
+            <div class="booking-col right">
+                <div style="font-size:1rem; font-weight:600; color:var(--dark);">
+                    ${booking.passenger_name}
+                </div>
+                <div style="font-size:0.9rem; color:var(--muted);">
+                    Seat: <strong style="color:var(--dark);">${booking.seat_number}</strong>
+                </div>
+                <div class="cancel-error" style="color:#EF4444; font-size:0.8rem; font-weight:600;"></div>
+                ${cancelBtn}
+            </div>
         </div>
     `;
 }
@@ -295,9 +389,6 @@ async function loadBookings(ref, name) {
         url += `?ref=${encodeURIComponent(ref)}`;
     } else if (name) {
         url += `?name=${encodeURIComponent(name)}`;
-    } else {
-        bookingsResults.innerHTML = '<div class="empty-state">Please provide a booking reference or passenger name</div>';
-        return;
     }
     
     try {
@@ -327,6 +418,16 @@ lookupForm.addEventListener('submit', (e) => {
 });
 
 bookingsResults.addEventListener('click', async (e) => {
+    if (e.target.classList.contains('btn-copy')) {
+        const ref = e.target.getAttribute('data-ref');
+        navigator.clipboard.writeText(ref).then(() => {
+            const originalText = e.target.innerText;
+            e.target.innerText = 'Copied!';
+            setTimeout(() => { e.target.innerText = originalText; }, 2000);
+        });
+        return;
+    }
+
     if (e.target.classList.contains('cancel-booking-btn')) {
         const ref = e.target.getAttribute('data-ref');
         const card = e.target.closest('.booking-card');

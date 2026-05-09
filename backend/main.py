@@ -7,7 +7,7 @@ import uuid
 
 from database import engine, Base, get_db
 from models import Flight, Booking
-from schemas import FlightOut, SearchParams, BookingCreate, BookingOut
+from schemas import FlightOut, SearchParams, BookingCreate, BookingOut, SeatMapResponse, SeatStatus
 
 Base.metadata.create_all(bind=engine)
 
@@ -28,6 +28,24 @@ def get_flights(db: Session = Depends(get_db)):
 
 @app.get("/flights/search")
 def search_flights(params: SearchParams = Depends(), db: Session = Depends(get_db)):
+    if params.origin and params.destination:
+        city_aliases = {
+            "karachi": "khi",
+            "lahore": "lhe",
+            "islamabad": "isb",
+            "dubai": "dxb",
+            "doha": "doh",
+            "abu dhabi": "auh",
+            "multan": "mux",
+            "sialkot": "skt",
+            "peshawar": "pew"
+        }
+        o_norm = city_aliases.get(params.origin.lower(), params.origin.lower())
+        d_norm = city_aliases.get(params.destination.lower(), params.destination.lower())
+        
+        if o_norm == d_norm:
+            return {"flights": [], "message": "The origin and destination is the same."}
+
     query = db.query(Flight).filter(Flight.seats_available > 0)
     
     if params.origin:
@@ -52,11 +70,37 @@ def search_flights(params: SearchParams = Depends(), db: Session = Depends(get_d
     
     return {"flights": flight_dicts, "message": None}
 
+@app.get("/flights/{flight_id}/seats", response_model=SeatMapResponse)
+def get_flight_seats(flight_id: int, db: Session = Depends(get_db)):
+    flight = db.query(Flight).filter(Flight.id == flight_id).first()
+    if not flight:
+        raise HTTPException(status_code=404, detail="Flight not found")
+        
+    bookings = db.query(Booking).filter(
+        Booking.flight_id == flight_id,
+        Booking.status == "confirmed"
+    ).all()
+    
+    booked_seats = {b.seat_number for b in bookings}
+    seats = []
+    for row in range(1, 11):
+        for seat in "ABCDEF":
+            seat_id = f"{row}{seat}"
+            status = "booked" if seat_id in booked_seats else "available"
+            seats.append(SeatStatus(seat=seat_id, status=status))
+            
+    return SeatMapResponse(flight_id=flight_id, seats=seats)
+
+
 @app.post("/bookings", response_model=BookingOut, status_code=status.HTTP_201_CREATED)
 def create_booking(booking_in: BookingCreate, db: Session = Depends(get_db)):
     flight = db.query(Flight).filter(Flight.id == booking_in.flight_id).first()
     if not flight:
         raise HTTPException(status_code=404, detail="Flight not found")
+        
+    valid_seats = {f"{row}{seat}" for row in range(1, 11) for seat in "ABCDEF"}
+    if booking_in.seat_number not in valid_seats:
+        raise HTTPException(status_code=400, detail="Invalid seat number.")
         
     if flight.seats_available <= 0:
         raise HTTPException(status_code=409, detail="This flight is fully booked")
@@ -94,9 +138,6 @@ def get_bookings(
     name: Optional[str] = None, 
     db: Session = Depends(get_db)
 ):
-    if not ref and not name:
-        raise HTTPException(status_code=400, detail="Please provide a booking reference or passenger name")
-        
     query = db.query(Booking)
     conditions = []
     
@@ -105,8 +146,9 @@ def get_bookings(
     if name:
         conditions.append(Booking.passenger_name.ilike(f"%{name}%"))
         
-    query = query.filter(or_(*conditions))
-    return query.all()
+    if conditions:
+        query = query.filter(or_(*conditions))
+    return query.order_by(Booking.created_at.desc()).all()
 
 @app.delete("/bookings/{booking_reference}", response_model=BookingOut)
 def cancel_booking(booking_reference: str, db: Session = Depends(get_db)):

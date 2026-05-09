@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 
 class FlightOut(BaseModel):
     id: int
@@ -13,6 +13,7 @@ class FlightOut(BaseModel):
     duration_minutes: int
     price_per_seat: float
     seats_available: int
+    total_seats: int
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -34,6 +35,14 @@ class BookingOut(BaseModel):
     flight: FlightOut
 
     model_config = ConfigDict(from_attributes=True)
+
+class SeatStatus(BaseModel):
+    seat: str
+    status: str
+
+class SeatMapResponse(BaseModel):
+    flight_id: int
+    seats: List[SeatStatus]
 
 class SearchParams(BaseModel):
     origin: Optional[str] = None
