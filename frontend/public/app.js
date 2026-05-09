@@ -52,7 +52,7 @@ function renderFlightCard(flight) {
 
     const seatsHtml = flight.seats_available <= 5 
         ? `<span class="badge-seats-low">${flight.seats_available} seats left</span>`
-        : `<span style="color: var(--muted); font-size: 0.9rem;">${flight.seats_available} seats available</span>`;
+        : `<span class="badge-seats-normal">${flight.seats_available} seats available</span>`;
 
     return `
         <div class="card flight-card">

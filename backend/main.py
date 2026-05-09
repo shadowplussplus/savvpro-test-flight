@@ -48,7 +48,7 @@ def search_flights(params: SearchParams = Depends(), db: Session = Depends(get_d
     flight_dicts = [FlightOut.model_validate(f).model_dump() for f in flights]
     
     if not flights:
-        return {"flights": [], "message": "No flights found matching your search."}
+        return {"flights": [], "message": "No flights found matching your search. Please try with different origin and destination."}
     
     return {"flights": flight_dicts, "message": None}
 
