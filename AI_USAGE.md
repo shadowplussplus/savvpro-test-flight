@@ -1,7 +1,7 @@
 # AI_USAGE.md — AI Coding Agent Usage Log
 
 ## Tool Used
-**Claude (Anthropic) — claude.ai chat interface**
+**Claude (Sonnet 4.6) — claude.ai chat interface**
 
 ---
 
