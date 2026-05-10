@@ -66,17 +66,53 @@ function renderDetailMessage(container, detail) {
   container.textContent = JSON.stringify(detail);
 }
 
+function setPill(el, text, variant) {
+  const label = el.querySelector(".pill-text") || el;
+  if (label.classList?.contains("pill-text")) label.textContent = text;
+  else el.textContent = text;
+  el.classList.toggle("ok", variant === "ok");
+  el.classList.toggle("bad", variant === "bad");
+}
+
+function clearBookResult() {
+  $("#book-result").innerHTML = "";
+}
+
+function clearLookupResult() {
+  $("#lookup-result").innerHTML = "";
+}
+
+function clearCancelResult() {
+  $("#cancel-result").innerHTML = "";
+}
+
+function clearAllTransientMessages() {
+  clearBookResult();
+  clearLookupResult();
+  clearCancelResult();
+}
+
+async function copyText(text) {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const input = document.createElement("input");
+  input.value = text;
+  document.body.appendChild(input);
+  input.select();
+  document.execCommand("copy");
+  document.body.removeChild(input);
+}
+
 async function pingApi() {
   const el = $("#api-status");
   try {
     const data = await apiJson("/health");
-    el.textContent = data.status === "ok" ? "API connected" : "API responded";
-    el.classList.add("ok");
-    el.classList.remove("bad");
+    const msg = data.status === "ok" ? "API connected" : "API responded";
+    setPill(el, msg, "ok");
   } catch {
-    el.textContent = "API offline — start backend (uvicorn)";
-    el.classList.add("bad");
-    el.classList.remove("ok");
+    setPill(el, "API offline. Start backend (uvicorn).", "bad");
   }
 }
 
@@ -96,14 +132,47 @@ function renderFlights(flights) {
 
   for (const f of flights) {
     const node = tpl.content.cloneNode(true);
-    $(".route", node).textContent = `${f.origin} → ${f.destination}`;
-    $(".badge", node).textContent = `ID ${f.id}`;
+    $(".from", node).textContent = f.origin;
+    $(".to", node).textContent = f.destination;
+    $(".flight-id", node).textContent = `#${f.id}`;
     $(".departs", node).textContent = formatDeparture(f.departure_at);
     $(".duration", node).textContent = formatDuration(f.duration_minutes);
     $(".price", node).textContent = formatMoney(f.price_per_seat);
     $(".seats", node).textContent = `${f.seats_available} / ${f.total_seats}`;
+    const pct =
+      f.total_seats > 0 ? Math.min(100, Math.round((f.seats_available / f.total_seats) * 100)) : 0;
+    $(".seat-meter-fill", node).style.width = `${pct}%`;
+    $(".btn-book-flight", node).addEventListener("click", () => focusBookingForFlight(f.id));
     grid.appendChild(node);
   }
+}
+
+function populateFlightSelect(flights) {
+  const select = $("#flight-select");
+  if (!select) return;
+  const previous = select.value;
+  const options = flights
+    .map((f) => {
+      const soldOut = f.seats_available <= 0;
+      const label = `${f.origin} to ${f.destination} | ${formatDeparture(f.departure_at)} | Seats ${f.seats_available}`;
+      return `<option value="${f.id}" ${soldOut ? "disabled" : ""}>${escapeHtml(label)}</option>`;
+    })
+    .join("");
+  select.innerHTML = `<option value="" disabled>Select a flight</option>${options}`;
+  if (previous && flights.some((f) => String(f.id) === previous && f.seats_available > 0)) {
+    select.value = previous;
+  } else {
+    select.value = "";
+  }
+}
+
+function focusBookingForFlight(flightId) {
+  clearAllTransientMessages();
+  const select = $("#flight-select");
+  if (!select) return;
+  select.value = String(flightId);
+  select.focus();
+  $("#book-form").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 async function loadFlights(query = {}) {
@@ -115,6 +184,7 @@ async function loadFlights(query = {}) {
   const path = `/api/flights${qs ? `?${qs}` : ""}`;
   const flights = await apiJson(path);
   renderFlights(flights);
+  populateFlightSelect(flights);
 }
 
 function renderBookingLookup(bookings) {
@@ -128,13 +198,33 @@ function renderBookingLookup(bookings) {
     const div = document.createElement("article");
     div.className = `card booking-card${b.status === "CANCELLED" ? " cancelled" : ""}`;
     div.innerHTML = `
-      <h4>${b.reference} · ${b.status}</h4>
+      <div class="booking-card-head">
+        <h4><span class="muted tiny">Reference</span> ${escapeHtml(b.reference)}</h4>
+        <button type="button" class="secondary copy-ref-btn" data-ref="${escapeHtml(b.reference)}">Copy</button>
+      </div>
+      <p class="muted tiny booking-status">Status: ${escapeHtml(b.status)}</p>
       <dl>
         <div><dt>Passenger</dt> <dd>${escapeHtml(b.passenger_name)}</dd></div>
         <div><dt>Passport</dt> <dd>${escapeHtml(b.passport_number)}</dd></div>
         <div><dt>Seat</dt> <dd>${escapeHtml(b.seat_number)}</dd></div>
-        <div><dt>Flight</dt> <dd>${escapeHtml(b.flight.origin)} → ${escapeHtml(b.flight.destination)} · ${formatDeparture(b.flight.departure_at)}</dd></div>
+        <div><dt>Flight</dt> <dd>${escapeHtml(b.flight.origin)} to ${escapeHtml(b.flight.destination)}, ${formatDeparture(b.flight.departure_at)}</dd></div>
       </dl>`;
+    const copyBtn = div.querySelector(".copy-ref-btn");
+    copyBtn.addEventListener("click", async () => {
+      const ref = copyBtn.getAttribute("data-ref") || "";
+      try {
+        await copyText(ref);
+        copyBtn.textContent = "Copied";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy";
+        }, 1000);
+      } catch {
+        copyBtn.textContent = "Failed";
+        setTimeout(() => {
+          copyBtn.textContent = "Copy";
+        }, 1200);
+      }
+    });
     root.appendChild(div);
   }
 }
@@ -149,6 +239,7 @@ function escapeHtml(s) {
 
 $("#search-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  clearAllTransientMessages();
   const fd = new FormData(e.target);
   try {
     await loadFlights({
@@ -165,14 +256,15 @@ $("#search-form").addEventListener("submit", async (e) => {
 });
 
 $("#clear-search").addEventListener("click", async () => {
+  clearAllTransientMessages();
   $("#search-form").reset();
   await loadFlights();
 });
 
 $("#book-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  clearAllTransientMessages();
   const box = $("#book-result");
-  box.innerHTML = "";
   const fd = new FormData(e.target);
   const payload = {
     flight_id: Number(fd.get("flight_id")),
@@ -188,6 +280,7 @@ $("#book-form").addEventListener("submit", async (e) => {
     box.innerHTML = `<p class="success">Booking confirmed.</p>
       <p><strong>Reference:</strong> ${escapeHtml(booking.reference)}</p>
       <p class="muted tiny">Keep this reference for lookup or cancellation.</p>`;
+    e.target.reset();
     await loadFlights();
   } catch (err) {
     box.innerHTML = `<p class="error">Could not book</p>`;
@@ -200,6 +293,7 @@ $("#book-form").addEventListener("submit", async (e) => {
 
 $("#lookup-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  clearAllTransientMessages();
   const fd = new FormData(e.target);
   const reference = fd.get("reference")?.trim();
   const passenger_name = fd.get("passenger_name")?.trim();
@@ -220,8 +314,8 @@ $("#lookup-form").addEventListener("submit", async (e) => {
 
 $("#cancel-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  clearAllTransientMessages();
   const out = $("#cancel-result");
-  out.textContent = "";
   const fd = new FormData(e.target);
   const reference = fd.get("reference")?.trim();
   try {
@@ -238,6 +332,10 @@ $("#cancel-form").addEventListener("submit", async (e) => {
     out.appendChild(detail);
   }
 });
+
+$("#book-form").addEventListener("input", clearBookResult);
+$("#lookup-form").addEventListener("input", clearLookupResult);
+$("#cancel-form").addEventListener("input", clearCancelResult);
 
 (async function init() {
   await pingApi();

@@ -3,127 +3,232 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>FlightHub — Flight search & booking</title>
+    <title>FlightHub | Flight search & booking</title>
+    <meta name="description" content="Search routes, book seats, and manage passenger bookings with FlightHub." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&family=Syne:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-a" aria-hidden="true"></div>
+    <div class="bg-glow bg-glow-b" aria-hidden="true"></div>
+
     <header class="hero">
-      <div>
-        <h1>FlightHub</h1>
-        <p class="tagline">Search flights, book seats, manage bookings — internal staff console</p>
+      <div class="hero-brand">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="40" height="40" fill="none">
+            <path
+              d="M8 22 L18 18 L18 12 L22 12 L22 18 L32 22 L32 26 L22 24 L22 30 L18 30 L18 24 L8 26 Z"
+              fill="currentColor"
+              opacity="0.92"
+            />
+            <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.5" opacity="0.25" />
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">Travel desk</p>
+          <h1>FlightHub</h1>
+          <p class="tagline">Search routes, lock seats, and manage passenger bookings from one calm workspace.</p>
+        </div>
       </div>
-      <div class="pill" id="api-status" aria-live="polite">Checking API…</div>
+      <div class="hero-meta">
+        <div class="pill" id="api-status" aria-live="polite">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span class="pill-text">Checking API…</span>
+        </div>
+      </div>
     </header>
 
     <main class="layout">
-      <section class="panel" aria-labelledby="search-title">
-        <h2 id="search-title">Flight search</h2>
+      <section class="panel panel-search" aria-labelledby="search-title">
+        <div class="panel-heading">
+          <span class="panel-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M20 20 L16.5 16.5" stroke-linecap="round" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="search-title">Flight search</h2>
+            <p class="panel-sub muted tiny">Filter by airport codes and UTC departure day.</p>
+          </div>
+        </div>
         <form id="search-form" class="grid-form">
           <label>
-            Origin
-            <input name="origin" type="text" placeholder="e.g. NYC" autocomplete="off" />
+            <span class="label-text">Origin</span>
+            <input name="origin" type="text" placeholder="NYC" autocomplete="off" spellcheck="false" />
           </label>
           <label>
-            Destination
-            <input name="destination" type="text" placeholder="e.g. LON" autocomplete="off" />
+            <span class="label-text">Destination</span>
+            <input name="destination" type="text" placeholder="LON" autocomplete="off" spellcheck="false" />
           </label>
           <label>
-            Departure date (UTC)
+            <span class="label-text">Departure date (UTC)</span>
             <input name="departure_date" type="date" />
           </label>
           <div class="form-actions">
-            <button type="submit">Search</button>
-            <button type="button" id="clear-search" class="secondary">Show all</button>
+            <button type="submit" class="btn-primary">Search</button>
+            <button type="button" id="clear-search" class="secondary btn-ghost">Reset filters</button>
           </div>
         </form>
       </section>
 
-      <section class="panel" aria-labelledby="flights-title">
+      <section class="panel panel-flights" aria-labelledby="flights-title">
         <div class="panel-head">
-          <h2 id="flights-title">Flights</h2>
-          <span id="flight-count" class="muted"></span>
+          <div class="panel-heading tight">
+            <span class="panel-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75">
+                <path d="M4 12 H20" stroke-linecap="round" />
+                <path d="M4 12 L8 8 M4 12 L8 16" stroke-linecap="round" />
+                <path d="M14 8 L18 12 L14 16" stroke-linejoin="round" stroke-linecap="round" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="flights-title">Live schedule</h2>
+              <p class="panel-sub muted tiny">Prices per seat, availability updates after each booking.</p>
+            </div>
+          </div>
+          <span id="flight-count" class="chip-count muted"></span>
         </div>
-        <div id="flights-empty" class="empty muted hidden">No flights match your filters.</div>
+        <div id="flights-empty" class="empty-state muted hidden">
+          <p>No flights match your filters.</p>
+          <p class="tiny">Try clearing dates or switching airport codes.</p>
+        </div>
         <div id="flights-grid" class="cards"></div>
       </section>
 
-      <section class="panel two-col" aria-labelledby="book-title">
-        <div>
-          <h2 id="book-title">Book a seat</h2>
+      <div class="split-actions">
+        <section class="panel panel-book" aria-labelledby="book-title">
+          <div class="panel-heading">
+            <span class="panel-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75">
+                <rect x="5" y="6" width="14" height="14" rx="2" />
+                <path d="M9 10 H15 M9 14 H13" stroke-linecap="round" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="book-title">Book a seat</h2>
+              <p class="panel-sub muted tiny">Creates an instant confirmation reference.</p>
+            </div>
+          </div>
           <form id="book-form" class="stack-form">
             <label>
-              Flight ID
-              <input name="flight_id" type="number" min="1" required />
+              <span class="label-text">Flight</span>
+              <select name="flight_id" id="flight-select" required>
+                <option value="" selected disabled>Select a flight</option>
+              </select>
             </label>
             <label>
-              Passenger full name
-              <input name="passenger_name" type="text" required />
+              <span class="label-text">Passenger full name</span>
+              <input name="passenger_name" type="text" required autocomplete="name" />
             </label>
             <label>
-              Passport number
-              <input name="passport_number" type="text" required />
+              <span class="label-text">Passport number</span>
+              <input name="passport_number" type="text" required autocomplete="off" />
             </label>
             <label>
-              Seat
-              <input name="seat_number" type="text" placeholder="e.g. 12A" required />
+              <span class="label-text">Seat</span>
+              <input name="seat_number" type="text" placeholder="12A" required autocomplete="off" />
             </label>
-            <button type="submit">Confirm booking</button>
+            <button type="submit" class="btn-primary btn-wide">Confirm booking</button>
           </form>
-        </div>
-        <div id="book-result" class="result-card" aria-live="polite"></div>
-      </section>
+          <div id="book-result" class="result-card" aria-live="polite"></div>
+        </section>
 
-      <section class="panel two-col" aria-labelledby="lookup-title">
-        <div>
-          <h2 id="lookup-title">Find bookings</h2>
+        <section class="panel panel-lookup" aria-labelledby="lookup-title">
+          <div class="panel-heading">
+            <span class="panel-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75">
+                <path d="M12 12 L18 6 M12 12 L8 10 L10 14 Z" stroke-linejoin="round" />
+                <circle cx="12" cy="12" r="9" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="lookup-title">Find bookings</h2>
+              <p class="panel-sub muted tiny">Use one field only: reference or exact passenger name.</p>
+            </div>
+          </div>
           <form id="lookup-form" class="stack-form">
             <label>
-              Booking reference
-              <input name="reference" type="text" placeholder="FH-…" />
+              <span class="label-text">Booking reference</span>
+              <input name="reference" type="text" placeholder="FH-..." autocomplete="off" />
             </label>
-            <p class="muted tiny">— or —</p>
+            <div class="field-divider" role="presentation">
+              <span>or</span>
+            </div>
             <label>
-              Passenger name (exact)
-              <input name="passenger_name" type="text" />
+              <span class="label-text">Passenger name (exact)</span>
+              <input name="passenger_name" type="text" autocomplete="off" />
             </label>
-            <button type="submit">Search bookings</button>
+            <button type="submit" class="btn-primary btn-wide">Search bookings</button>
           </form>
-        </div>
-        <div>
-          <h3 class="sr-only">Results</h3>
-          <div id="lookup-result" class="stack" aria-live="polite"></div>
-        </div>
-      </section>
+          <div class="lookup-results-wrap">
+            <h3 class="sr-only">Results</h3>
+            <div id="lookup-result" class="stack" aria-live="polite"></div>
+          </div>
+        </section>
+      </div>
 
-      <section class="panel" aria-labelledby="cancel-title">
-        <h2 id="cancel-title">Cancel a booking</h2>
+      <section class="panel panel-cancel" aria-labelledby="cancel-title">
+        <div class="panel-heading inline-heading">
+          <span class="panel-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path d="M8 8 L16 16 M16 8 L8 16" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="9" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="cancel-title">Cancel a booking</h2>
+            <p class="panel-sub muted tiny">Restores one seat on the linked flight.</p>
+          </div>
+        </div>
         <form id="cancel-form" class="inline-form">
           <label class="grow">
-            Booking reference
-            <input name="reference" type="text" required />
+            <span class="label-text">Booking reference</span>
+            <input name="reference" type="text" required autocomplete="off" />
           </label>
-          <button type="submit" class="danger">Cancel booking</button>
+          <button type="submit" class="danger btn-danger">Cancel booking</button>
         </form>
         <div id="cancel-result" class="result-inline muted" aria-live="polite"></div>
       </section>
     </main>
 
     <footer class="footer muted tiny">
-      FlightHub · FastAPI backend · Express frontend · No payments · SQLite
+      FlightHub · FastAPI backend · Express UI · SQLite · No payments
     </footer>
 
     <template id="flight-card-tpl">
       <article class="card flight-card">
-        <header class="card-head">
-          <span class="route"></span>
-          <span class="badge"></span>
-        </header>
+        <div class="flight-card-top">
+          <div class="route-block">
+            <span class="airport from"></span>
+            <span class="route-line" aria-hidden="true">
+              <span class="route-dash"></span>
+              <span class="route-plane">✈</span>
+              <span class="route-dash"></span>
+            </span>
+            <span class="airport to"></span>
+          </div>
+          <span class="badge flight-id"></span>
+        </div>
+        <div class="seat-meter-wrap">
+          <div class="seat-meter-label muted tiny">Availability</div>
+          <div class="seat-meter" role="presentation">
+            <span class="seat-meter-fill"></span>
+          </div>
+        </div>
         <dl class="stats">
           <div><dt>Departs</dt><dd class="departs"></dd></div>
           <div><dt>Duration</dt><dd class="duration"></dd></div>
           <div><dt>Price / seat</dt><dd class="price"></dd></div>
           <div><dt>Seats left</dt><dd class="seats"></dd></div>
         </dl>
+        <button type="button" class="btn-primary btn-book-flight">Book this flight</button>
       </article>
     </template>
 
