@@ -6,11 +6,14 @@ FlightHub is a **staff-only** console: search flights, book a seat, look up book
 
 ## Using the web UI
 
-1. Open **http://localhost:3000** after `npm start` in `/frontend`.
-2. **Flight search:** Enter optional origin, destination, and/or UTC departure date; click **Search**, or **Show all**.
-3. **Book:** Note a **Flight ID** from the cards, enter passenger name, passport number, and seat (e.g. `12A`). Submit — copy the **booking reference** shown.
-4. **Find bookings:** Search by **exact** booking reference **or** exact passenger full name (not both, not neither).
-5. **Cancel:** Enter the booking reference and confirm; seat availability on that flight increases.
+Open **http://localhost:3000** after `npm start` in `/frontend`. The header has four navigation tabs — each opens its own page.
+
+| Tab | What it does |
+|---|---|
+| **Live Schedule** | Filter flights by origin, destination, and/or UTC departure date. Results update automatically as you type (debounced). Click **Book this flight** on any card to jump straight to the booking page with that flight pre-selected. |
+| **Book a Seat** | Select a flight, enter passenger full name, passport number, and seat (e.g. `12A`). Submit — copy the **booking reference** from the confirmation. |
+| **Find Bookings** | Search by **exact** booking reference **or** exact passenger full name (one field only). |
+| **Cancel Booking** | Enter the booking reference and confirm. The seat is restored on the linked flight. |
 
 ---
 
