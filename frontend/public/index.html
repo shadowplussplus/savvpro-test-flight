@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FlightHub — Flight search & booking</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div>
+        <h1>FlightHub</h1>
+        <p class="tagline">Search flights, book seats, manage bookings — internal staff console</p>
+      </div>
+      <div class="pill" id="api-status" aria-live="polite">Checking API…</div>
+    </header>
+
+    <main class="layout">
+      <section class="panel" aria-labelledby="search-title">
+        <h2 id="search-title">Flight search</h2>
+        <form id="search-form" class="grid-form">
+          <label>
+            Origin
+            <input name="origin" type="text" placeholder="e.g. NYC" autocomplete="off" />
+          </label>
+          <label>
+            Destination
+            <input name="destination" type="text" placeholder="e.g. LON" autocomplete="off" />
+          </label>
+          <label>
+            Departure date (UTC)
+            <input name="departure_date" type="date" />
+          </label>
+          <div class="form-actions">
+            <button type="submit">Search</button>
+            <button type="button" id="clear-search" class="secondary">Show all</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="flights-title">
+        <div class="panel-head">
+          <h2 id="flights-title">Flights</h2>
+          <span id="flight-count" class="muted"></span>
+        </div>
+        <div id="flights-empty" class="empty muted hidden">No flights match your filters.</div>
+        <div id="flights-grid" class="cards"></div>
+      </section>
+
+      <section class="panel two-col" aria-labelledby="book-title">
+        <div>
+          <h2 id="book-title">Book a seat</h2>
+          <form id="book-form" class="stack-form">
+            <label>
+              Flight ID
+              <input name="flight_id" type="number" min="1" required />
+            </label>
+            <label>
+              Passenger full name
+              <input name="passenger_name" type="text" required />
+            </label>
+            <label>
+              Passport number
+              <input name="passport_number" type="text" required />
+            </label>
+            <label>
+              Seat
+              <input name="seat_number" type="text" placeholder="e.g. 12A" required />
+            </label>
+            <button type="submit">Confirm booking</button>
+          </form>
+        </div>
+        <div id="book-result" class="result-card" aria-live="polite"></div>
+      </section>
+
+      <section class="panel two-col" aria-labelledby="lookup-title">
+        <div>
+          <h2 id="lookup-title">Find bookings</h2>
+          <form id="lookup-form" class="stack-form">
+            <label>
+              Booking reference
+              <input name="reference" type="text" placeholder="FH-…" />
+            </label>
+            <p class="muted tiny">— or —</p>
+            <label>
+              Passenger name (exact)
+              <input name="passenger_name" type="text" />
+            </label>
+            <button type="submit">Search bookings</button>
+          </form>
+        </div>
+        <div>
+          <h3 class="sr-only">Results</h3>
+          <div id="lookup-result" class="stack" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="cancel-title">
+        <h2 id="cancel-title">Cancel a booking</h2>
+        <form id="cancel-form" class="inline-form">
+          <label class="grow">
+            Booking reference
+            <input name="reference" type="text" required />
+          </label>
+          <button type="submit" class="danger">Cancel booking</button>
+        </form>
+        <div id="cancel-result" class="result-inline muted" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="footer muted tiny">
+      FlightHub · FastAPI backend · Express frontend · No payments · SQLite
+    </footer>
+
+    <template id="flight-card-tpl">
+      <article class="card flight-card">
+        <header class="card-head">
+          <span class="route"></span>
+          <span class="badge"></span>
+        </header>
+        <dl class="stats">
+          <div><dt>Departs</dt><dd class="departs"></dd></div>
+          <div><dt>Duration</dt><dd class="duration"></dd></div>
+          <div><dt>Price / seat</dt><dd class="price"></dd></div>
+          <div><dt>Seats left</dt><dd class="seats"></dd></div>
+        </dl>
+      </article>
+    </template>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
