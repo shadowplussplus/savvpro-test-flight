@@ -7,12 +7,15 @@ const bookingsSection = document.getElementById('bookings-section');
 const navSearch = document.getElementById('nav-search');
 const navBookings = document.getElementById('nav-bookings');
 
+const greeting = document.getElementById('section-greeting');
+
 navSearch.addEventListener('click', (e) => {
     e.preventDefault();
     searchSection.classList.remove('hidden');
     bookingsSection.classList.add('hidden');
     navSearch.classList.add('active');
     navBookings.classList.remove('active');
+    greeting.innerText = "Welcome back! Where would you like to go?";
 });
 
 navBookings.addEventListener('click', (e) => {
@@ -21,6 +24,7 @@ navBookings.addEventListener('click', (e) => {
     searchSection.classList.add('hidden');
     navBookings.classList.add('active');
     navSearch.classList.remove('active');
+    greeting.innerText = "Here are your bookings.";
     loadBookings('', '');
 });
 
@@ -42,16 +46,24 @@ function formatDate(dateString) {
     return `${datePart} · ${timePart}`;
 }
 
+function renderSkeleton(count = 3) {
+    let html = '';
+    for (let i = 0; i < count; i++) {
+        html += '<div class="skeleton-card skeleton"></div>';
+    }
+    return html;
+}
+
 function renderFlightCard(flight) {
     const d = new Date(flight.departure_datetime);
     const dateOptions = { weekday: 'short', day: 'numeric', month: 'short' };
     const flightDate = d.toLocaleDateString('en-GB', dateOptions);
     const depTime = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    
+
     const arr = new Date(d.getTime() + flight.duration_minutes * 60000);
     const arrTime = arr.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
-    const seatsHtml = flight.seats_available <= 5 
+    const seatsHtml = flight.seats_available <= 5
         ? `<span class="badge-seats-low">${flight.seats_available} seats left</span>`
         : `<span class="badge-seats-normal">${flight.seats_available} seats available</span>`;
 
@@ -89,17 +101,17 @@ function renderFlightCard(flight) {
 }
 
 async function loadFlights(params = {}) {
-    flightsGrid.innerHTML = '<div class="empty-state">Loading flights...</div>';
-    
+    flightsGrid.innerHTML = renderSkeleton(3);
+
     let url = `${API}/flights`;
-    
+
     const queryParts = [];
     for (const [key, value] of Object.entries(params)) {
         if (value) {
             queryParts.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
         }
     }
-    
+
     if (queryParts.length > 0) {
         url = `${API}/flights/search?${queryParts.join('&')}`;
     }
@@ -108,15 +120,15 @@ async function loadFlights(params = {}) {
         const response = await fetch(url);
         if (!response.ok) throw new Error('Network response was not ok');
         const data = await response.json();
-        
+
         let flights = Array.isArray(data) ? data : data.flights;
         let message = Array.isArray(data) ? null : data.message;
-        
+
         if (!flights || flights.length === 0) {
             flightsGrid.innerHTML = `<div class="empty-state">${message || "No flights found. Try a different search."}</div>`;
             return;
         }
-        
+
         flightsGrid.innerHTML = flights.map(renderFlightCard).join('');
     } catch (error) {
         console.error("Error fetching flights:", error);
@@ -129,7 +141,7 @@ searchForm.addEventListener('submit', (e) => {
     const origin = document.getElementById('origin').value.trim();
     const destination = document.getElementById('destination').value.trim();
     const date = document.getElementById('date').value;
-    
+
     loadFlights({ origin, destination, date });
 });
 
@@ -162,10 +174,10 @@ async function openBookingModal(flightId, flightLabel, cardElement) {
     bookNameInput.value = '';
     bookPassportInput.value = '';
     selectedSeat = null;
-    
+
     const existingError = document.getElementById('modal-error');
     if (existingError) existingError.remove();
-    
+
     currentBookingCard = cardElement;
     modalOverlay.classList.remove('hidden');
 
@@ -255,11 +267,11 @@ flightsGrid.addEventListener('click', (e) => {
 
 bookingForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const originalText = submitBookingBtn.innerText;
     submitBookingBtn.innerText = 'Booking...';
     submitBookingBtn.disabled = true;
-    
+
     const existingError = document.getElementById('modal-error');
     if (existingError) existingError.remove();
 
@@ -337,45 +349,55 @@ const bookingsResults = document.getElementById('bookings-results');
 
 function renderBookingCard(booking) {
     const flight = booking.flight;
-    const statusBadge = booking.status === 'confirmed' 
-        ? '<span class="badge-confirmed">Confirmed</span>'
-        : '<span class="badge-cancelled">Cancelled</span>';
-        
+    const statusClass = booking.status === 'confirmed' ? 'confirmed' : 'cancelled';
+
+    const d = new Date(flight.departure_datetime);
+    const dateOptions = { weekday: 'short', day: 'numeric', month: 'short' };
+    const flightDate = d.toLocaleDateString('en-GB', dateOptions);
+    const depTime = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+    const arr = new Date(d.getTime() + flight.duration_minutes * 60000);
+    const arrTime = arr.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
     const cancelBtn = booking.status === 'confirmed'
-        ? `<button class="btn-danger cancel-booking-btn" data-ref="${booking.booking_reference}" style="margin-top:16px;">Cancel Booking</button>`
+        ? `<button class="btn-danger cancel-booking-btn" data-ref="${booking.booking_reference}" style="margin-top:auto; width:100%;">Cancel Booking</button>`
         : '';
-        
+
     return `
         <div class="card booking-card">
-            <div class="booking-col">
-                <div style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:1.1rem; color:var(--dark);">
-                    ${booking.booking_reference}
-                    <button class="btn-copy" data-ref="${booking.booking_reference}" style="padding: 2px 6px; font-size: 0.7rem; cursor: pointer; border-radius: 4px; border: 1px solid var(--blue); background: transparent; color: var(--blue);">Copy</button>
+            <div class="booking-status-bar ${statusClass}"></div>
+            
+            <div class="booking-card-left">
+                <div class="ref-num">${booking.booking_reference}</div>
+                <div style="font-size: 0.75rem; color: var(--muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">
+                    ${booking.status}
                 </div>
-                <div>${statusBadge}</div>
-                <div style="font-size: 0.8rem; color: var(--muted); margin-top:4px;">Booked: ${formatDate(booking.created_at)}</div>
+                <div style="font-size: 0.8rem; color: var(--muted); margin-top: auto;">
+                    Booked: ${new Date(booking.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                </div>
             </div>
 
-            <div class="booking-col">
-                <div style="font-size:1.2rem; font-weight:700; color:var(--dark);">
-                    ${flight.origin} &rarr; ${flight.destination}
+            <div class="booking-card-center">
+                <div class="departure-block">
+                    <span class="time">${depTime}</span>
+                    <span class="city-name">${flight.origin}</span>
                 </div>
-                <div style="font-size: 0.9rem; color: var(--blue); font-weight: 600;">
-                    Flight ${flight.flight_number}
+                <div class="flight-line">
+                    <span class="stops-text" style="font-weight: 600; color: var(--blue);">${flight.flight_number}</span>
+                    <div class="line-with-icon">───✈───</div>
+                    <span class="duration">${flightDate}</span>
                 </div>
-                <div style="font-size:0.9rem; color:var(--muted);">
-                    Departure: ${formatDate(flight.departure_datetime)}
+                <div class="arrival-block">
+                    <span class="time">${arrTime}</span>
+                    <span class="city-name">${flight.destination}</span>
                 </div>
             </div>
             
-            <div class="booking-col right">
-                <div style="font-size:1rem; font-weight:600; color:var(--dark);">
-                    ${booking.passenger_name}
-                </div>
-                <div style="font-size:0.9rem; color:var(--muted);">
-                    Seat: <strong style="color:var(--dark);">${booking.seat_number}</strong>
-                </div>
-                <div class="cancel-error" style="color:#EF4444; font-size:0.8rem; font-weight:600;"></div>
+            <div class="booking-card-right">
+                <div style="font-size: 1rem; font-weight: 700; color: var(--dark);">${booking.passenger_name}</div>
+                <div style="font-size: 0.9rem; color: var(--muted);">Seat: <strong style="color: var(--blue);">${booking.seat_number}</strong></div>
+                
+                <div class="cancel-error" style="color:#EF4444; font-size:0.75rem; font-weight:600; margin-top: auto;"></div>
                 ${cancelBtn}
             </div>
         </div>
@@ -383,14 +405,14 @@ function renderBookingCard(booking) {
 }
 
 async function loadBookings(ref, name) {
-    bookingsResults.innerHTML = '<div class="empty-state">Loading bookings...</div>';
+    bookingsResults.innerHTML = renderSkeleton(2);
     let url = `${API}/bookings`;
     if (ref) {
         url += `?ref=${encodeURIComponent(ref)}`;
     } else if (name) {
         url += `?name=${encodeURIComponent(name)}`;
     }
-    
+
     try {
         const res = await fetch(url);
         if (!res.ok) {
@@ -398,12 +420,12 @@ async function loadBookings(ref, name) {
             throw new Error(errData.detail || "Failed to load bookings");
         }
         const bookings = await res.json();
-        
+
         if (!bookings || bookings.length === 0) {
             bookingsResults.innerHTML = '<div class="empty-state">No bookings found.</div>';
             return;
         }
-        
+
         bookingsResults.innerHTML = bookings.map(renderBookingCard).join('');
     } catch (err) {
         bookingsResults.innerHTML = `<div class="empty-state">${err.message}</div>`;
@@ -432,12 +454,12 @@ bookingsResults.addEventListener('click', async (e) => {
         const ref = e.target.getAttribute('data-ref');
         const card = e.target.closest('.booking-card');
         const errorDiv = card.querySelector('.cancel-error');
-        
+
         const originalText = e.target.innerText;
         e.target.innerText = 'Cancelling...';
         e.target.disabled = true;
         errorDiv.innerText = '';
-        
+
         try {
             const res = await fetch(`${API}/bookings/${ref}`, {
                 method: 'DELETE'

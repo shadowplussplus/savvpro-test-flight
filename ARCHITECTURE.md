@@ -16,6 +16,7 @@ FlightHub is an internal flight search and booking tool built using a clean, dec
 | duration_minutes | Integer | None | Flight duration |
 | price_per_seat | Float | None | Cost per passenger |
 | seats_available | Integer | None | Remaining bookable capacity |
+| total_seats | Integer | None | Fixed total capacity of the plane (default: 60) |
 
 ### Booking Table
 | Column | Type | Constraints | Description |
@@ -35,10 +36,11 @@ FlightHub is an internal flight search and booking tool built using a clean, dec
 |---|---|---|---|---|
 | GET | `/flights` | List all flights with available seats | 200 | None |
 | GET | `/flights/search` | Search flights by origin, destination, date | 200 | 422 |
+| GET | `/flights/{flight_id}/seats` | Fetch interactive seat map availability (Row 1-10, A-F) | 200 | 404 |
 | POST | `/bookings` | Create a new booking for a flight | 201 | 404, 409, 422 |
 | GET | `/bookings` | Retrieve bookings by reference or name | 200 | 400, 422 |
 | DELETE | `/bookings/{reference}` | Cancel an existing booking | 200 | 400, 404 |
 
 ## Ambiguity Decisions
-- **Overbooking:** When seats_available reaches 0, POST `/bookings` returns HTTP 409 Conflict. No waitlist. Rationale: safest rule for an internal tool — staff can see availability before attempting a booking.
-- **UI Layout:** Search-first layout. Flights shown as scannable cards prioritising route, price, and seat availability. Booking via modal keeps context. My Bookings section uses reference/name lookup.
+- **Overbooking & Seat Selection:** When `seats_available` reaches 0, POST `/bookings` returns HTTP 409 Conflict. A new visual seat map API (`GET /flights/{flight_id}/seats`) provides real-time state for a 60-seat layout (Rows 1-10, A-F). All flights are seeded with an empty 60-seat state.
+- **UI Layout:** Search-first layout. Flights shown as scannable cards prioritizing route, price, and seat availability. The booking modal integrates the visual seat picker. The "My Bookings" section employs a 3-column "Ticket Aesthetic" (perforated edges, color-coded status bar) matching the route symmetry of search results, and uses skeleton loaders for perceived performance.

@@ -38,12 +38,15 @@ def setup_db():
     # Insert flight with 1 seat for testing overbooking
     flight = Flight(
         flight_number="TEST01",
-        origin="LHE",
-        destination="KHI",
+        origin="Lahore",
+        origin_code="LHE",
+        destination="Karachi",
+        destination_code="KHI",
         departure_datetime=datetime.now() + timedelta(days=1),
         duration_minutes=120,
         price_per_seat=15000.0,
-        seats_available=1
+        seats_available=1,
+        total_seats=60
     )
     db.add(flight)
     db.commit()
@@ -58,7 +61,7 @@ def test_flight_listing():
     assert len(data) >= 1
     
     first_flight = data[0]
-    expected_keys = ["flight_number", "origin", "destination", "departure_datetime", "price_per_seat", "seats_available"]
+    expected_keys = ["flight_number", "origin", "origin_code", "destination", "destination_code", "departure_datetime", "price_per_seat", "seats_available", "total_seats"]
     for key in expected_keys:
         assert key in first_flight
 
@@ -95,12 +98,15 @@ def test_cancellation_restores_seat():
     db = TestingSessionLocal()
     flight = Flight(
         flight_number="TEST02",
-        origin="ISB",
-        destination="LHE",
+        origin="Islamabad",
+        origin_code="ISB",
+        destination="Lahore",
+        destination_code="LHE",
         departure_datetime=datetime.now() + timedelta(days=2),
         duration_minutes=60,
         price_per_seat=10000.0,
-        seats_available=10
+        seats_available=10,
+        total_seats=60
     )
     db.add(flight)
     db.commit()

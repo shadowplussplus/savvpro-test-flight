@@ -27,5 +27,6 @@ Internal flight search & booking tool.
 ## Assumptions
 - The application is an internal tool, meaning authentication is omitted for simplicity.
 - Flight times and prices are mocked realistically but operate entirely locally.
-- A basic Vanilla JS architecture is used rather than React/Vue to keep overhead low.
+- All seeded flights assume a fixed small economy aircraft layout (Total Seats: 60, across 10 rows and A-F columns).
+- A basic Vanilla JS architecture is used with interactive components (like the visual seat picker and skeleton loaders) to keep overhead low while maintaining a premium feel.
 - Timezones are inherently local to the server for the purpose of the MVP.

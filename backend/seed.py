@@ -66,29 +66,13 @@ def seed():
     db.add_all(flights_to_create)
     db.commit()
     
-    # Pre-book some seats for the first 3 flights
-    pre_booked_seats = ["3A", "7C", "12F", "1A", "5B"] # Note: we use valid layout logic later so 12F is technically out of 10 rows? Prompt says: "e.g. 3A, 7C, 12F". But wait, prompt also says "rows 1-10, A-F". I will use valid rows 1-10. So let's do 3A, 7C, 10F.
-    pre_booked_seats = ["3A", "7C", "10F", "1A", "5B"]
+    # Initial state: All flights have 60 seats available and no pre-bookings
+    for flight in flights_to_create:
+        flight.seats_available = 60
     
-    for i in range(3):
-        flight = flights_to_create[i]
-        seats_to_book = random.sample(pre_booked_seats, k=random.randint(2, 4))
-        for seat in seats_to_book:
-            booking = Booking(
-                booking_reference="FH-" + str(uuid.uuid4())[:6].upper(),
-                flight_id=flight.id,
-                passenger_name=f"Passenger {seat}",
-                passport_number=f"AB{random.randint(1000, 9999)}",
-                seat_number=seat,
-                status="confirmed"
-            )
-            db.add(booking)
-            flight.seats_available -= 1
-            
     db.commit()
-    
-    print(f"Seeded {len(flights_to_create)} flights with pre-bookings")
     db.close()
+    print("Seeded 15 flights with 60 seats available each. No pre-bookings added.")
 
 if __name__ == "__main__":
     seed()
