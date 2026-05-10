@@ -1,6 +1,8 @@
 # FlightHub
 
-Internal flight search & booking tool.
+Internal flight search & booking tool made by Abdullah Javed.
+Github account: https://github.com/Abdullah-Javed127
+Email: abdullah127c@gmail.com
 
 ## Prerequisites
 - Python 3.10+
@@ -21,8 +23,10 @@ Internal flight search & booking tool.
 4. Open `http://localhost:3000`
 
 ## Running Tests
-1. `cd tests`
-2. `pytest test_api.py -v`
+From the project root directory:
+```
+pytest tests/test_api.py -v
+```
 
 ## Assumptions
 - The application is an internal tool, meaning authentication is omitted for simplicity.

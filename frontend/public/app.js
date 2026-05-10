@@ -8,6 +8,24 @@ const navSearch = document.getElementById('nav-search');
 const navBookings = document.getElementById('nav-bookings');
 
 const greeting = document.getElementById('section-greeting');
+const flightsGrid = document.getElementById('flights-grid');
+const searchForm = document.getElementById('search-form');
+const clearSearchBtn = document.getElementById('clear-search');
+
+const lookupForm = document.getElementById('lookup-form');
+const clearLookupBtn = document.getElementById('clear-lookup');
+const bookingsResults = document.getElementById('bookings-results');
+const lookupRefInput = document.getElementById('lookup-ref');
+const lookupNameInput = document.getElementById('lookup-name');
+const toast = document.getElementById('toast');
+
+function showToast(message, type = 'success') {
+    toast.innerText = message;
+    toast.className = `toast show ${type}`;
+    setTimeout(() => {
+        toast.className = 'toast hidden';
+    }, 5000);
+}
 
 navSearch.addEventListener('click', (e) => {
     e.preventDefault();
@@ -16,6 +34,12 @@ navSearch.addEventListener('click', (e) => {
     navSearch.classList.add('active');
     navBookings.classList.remove('active');
     greeting.innerText = "Welcome back! Where would you like to go?";
+    
+    // Auto-reload search results
+    const origin = document.getElementById('origin').value.trim();
+    const destination = document.getElementById('destination').value.trim();
+    const date = document.getElementById('date').value;
+    loadFlights({ origin, destination, date });
 });
 
 navBookings.addEventListener('click', (e) => {
@@ -25,12 +49,14 @@ navBookings.addEventListener('click', (e) => {
     navBookings.classList.add('active');
     navSearch.classList.remove('active');
     greeting.innerText = "Here are your bookings.";
-    loadBookings('', '');
+    
+    // Auto-reload bookings results
+    const ref = lookupRefInput.value.trim();
+    const name = lookupNameInput.value.trim();
+    loadBookings(ref, name);
 });
 
-const flightsGrid = document.getElementById('flights-grid');
-const searchForm = document.getElementById('search-form');
-const clearSearchBtn = document.getElementById('clear-search');
+
 
 function formatDuration(minutes) {
     const h = Math.floor(minutes / 60);
@@ -300,21 +326,18 @@ bookingForm.addEventListener('submit', async (e) => {
 
         if (res.status === 201) {
             modalOverlay.classList.add('hidden');
-            if (currentBookingCard) {
-                const msg = document.createElement('div');
-                msg.style.color = '#10B981';
-                msg.style.fontWeight = 'bold';
-                msg.style.marginTop = '12px';
-                msg.innerText = `✓ Booked! Reference: ${data.booking_reference}`;
-                currentBookingCard.appendChild(msg);
-            }
-            // Reload flights to update seats
-            setTimeout(() => {
-                const origin = document.getElementById('origin').value.trim();
-                const destination = document.getElementById('destination').value.trim();
-                const date = document.getElementById('date').value;
-                loadFlights({ origin, destination, date });
-            }, 3000);
+            
+            // Auto-copy to clipboard
+            navigator.clipboard.writeText(data.booking_reference);
+            
+            // Show global toast notification
+            showToast(`✓ Booked! Ref: ${data.booking_reference} (Copied to clipboard)`);
+            
+            // Reload flights immediately to update seat counts
+            const origin = document.getElementById('origin').value.trim();
+            const destination = document.getElementById('destination').value.trim();
+            const date = document.getElementById('date').value;
+            loadFlights({ origin, destination, date });
         } else if (res.status === 409) {
             showModalError(data.detail || "Conflict error");
         } else {
@@ -342,10 +365,7 @@ function showModalError(msg) {
 }
 
 // MY BOOKINGS
-const lookupForm = document.getElementById('lookup-form');
-const lookupRefInput = document.getElementById('lookup-ref');
-const lookupNameInput = document.getElementById('lookup-name');
-const bookingsResults = document.getElementById('bookings-results');
+
 
 function renderBookingCard(booking) {
     const flight = booking.flight;
@@ -407,10 +427,12 @@ function renderBookingCard(booking) {
 async function loadBookings(ref, name) {
     bookingsResults.innerHTML = renderSkeleton(2);
     let url = `${API}/bookings`;
-    if (ref) {
-        url += `?ref=${encodeURIComponent(ref)}`;
-    } else if (name) {
-        url += `?name=${encodeURIComponent(name)}`;
+    const params = new URLSearchParams();
+    if (ref) params.append('ref', ref);
+    if (name) params.append('name', name);
+    
+    if (params.toString()) {
+        url += `?${params.toString()}`;
     }
 
     try {
@@ -431,6 +453,11 @@ async function loadBookings(ref, name) {
         bookingsResults.innerHTML = `<div class="empty-state">${err.message}</div>`;
     }
 }
+
+clearLookupBtn.addEventListener('click', () => {
+    lookupForm.reset();
+    loadBookings('', '');
+});
 
 lookupForm.addEventListener('submit', (e) => {
     e.preventDefault();

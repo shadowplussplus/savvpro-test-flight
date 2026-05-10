@@ -1,14 +1,23 @@
-## Prompt Log
-| # | Goal | Approx Tokens | AI Mistake | Correction Made |
+## Prompt Log Summary
+| # | Goal | AI Mistake | Correction Made |
 |---|------|--------------|------------|-----------------|
-| 1 | Project scaffold | [fill] | [0] | [0] |
-| 2 | DB models + seed | [fill] | [1] | [1] |
-| 3 | Flight endpoints | [fill] | [0] | [0] |
-| 4 | Booking endpoints | [fill] | [0] | [0] |
-| 5 | Frontend shell | [fill] | [0] | [0] |
-| 6 | Flight search UI | [fill] | [0] | [0] |
-| 7 | Booking UI | [fill] | [0] | [0] |
-| 8 | Tests + docs | [fill] | [0] | [0] |
+| 1 | Project scaffold | [0] | [0] |
+| 2 | DB models + seed  | [1] | [1] |
+| 3 | Flight endpoints  | [0] | [0] |
+| 4 | Booking endpoints  | [0] | [0] |
+| 5 | Frontend shell  | [0] | [0] |
+| 6 | Flight search UI  | [0] | [0] |
+| 7 | Booking UI | [0] | [0] |
+| 8 | Tests + docs | [0] | [0] |
+
+---Iterations on improving and removing small bugs, errors and UI improvements; there were multiple smaller prompts used here, the main model for this was Gemini flash which has a generous free tier limit.
+
+| 9 | Seat Map + Booking Integration + UI Improvements + Testing | [2] | [2] |
+
+---- 
+
+Approx total tokens: 100,000 - 150,000 (Antigravity or its extenstions don't show any token usage detail)
+Total Prompts: 17
 
 ## Explainations of the AI mistakes
 | 2 | DB models + seed | [fill] | [1] | [1] |
@@ -18,27 +27,40 @@ Explaination: In the prompt the format was "Inserts 15 flights: mix of Pakistan 
 
 This caused the data to only include the abbrevations of the names of the cities, not the full name. This can cause the users confusion, so I fixed it by including the full names and the abbrevations. 
 
-random issue after a small prompt, the frontend wasnt loading up the data from the backend, i checked the console logs and found a small JS syntax error, it was a small fix after all.
+---
 
-the random bookings were loading in the frontend in the my booking section: 
+Random issue after a small prompt, the frontend wasnt loading up the data from the backend, i checked the console logs and found a small JS syntax error, it was a small fix after all. 
+
+---
+
+The main issue with AI and using a lighter model like google flash to correct any minor bugs is that it may underestimate the issue and may end up making it worse, so the prompts needs to be very precise and detailed. Some UI fixes such as in the search flight and my bookings, field validations; the system was not requiring the fields to be filled. I tried to fix this, but that caused a form logic error, so then I had to fix that aswell. This the price we have to pay sometimes for a free tier model.
+ 
 
 ## Tool Used
-Google Antigravity (Gemini Pro(Low)) -> For Coding
+Google Antigravity (Gemini Pro(Low) + Gemini flash) -> For Coding
 Claude Web (free) -> For the creation of the prompts
 
 
 ## What I Directed vs What AI Generated
-[fill manually]
+I used CLAUDE Web to generate the prompts, I Gave the task.md file and the Readme.md file and then explained to the model how I wanted the task to be carried out. I made it clear I don't want aheavy  frontend using NextJS or etc because this is a MVP. Then I used the prompts on Google Antigravity to generate the code, first using Gemini Pro(Low) and then using Gemini flash for the UI improvements. 
 
-## Key Observations
-[fill manually]
+Anti Gravity gave me pretty good code, it just needed a few tweaks here and there. There was one issue  with the prompt which I have documented above. Other then that, it was small prompts to improve the UI as I tested the App more  and more. Gemini Flash is a light model, it cannot handlt a large complex prompt, it works best on small prompts. ANd considering it is almost free, it is a great model to use for MVP development. 
 
-Leave all [fill] cells blank — developer completes this during and after the build.
+## gemini.md file (it contains skills for antigravity)
+Project: FlightHub — internal flight search & booking tool
+Stack: Python FastAPI (port 8000) + SQLite via SQLAlchemy | Node.js Express (port 3000) serving HTML/CSS/JS
+Structure: /backend, /frontend, /tests at root level
+Style: Clean professional MVP. Cards layout. Blue (#2563EB) + orange (#F6821F) color scheme.
+Subtle hover animations (card lift, button color shift, cursor:pointer). No UI frameworks.
+Rules:
+- No external APIs, no paid services, everything runs locally
+- SQLite only
+- Validate all inputs, correct HTTP status codes always
+- Keep files focused and small
+- Commit format: feat:, fix:, chore:, test:, docs:, push into this branch: candidate-Abdullah-Javed127, not into the main branch
 
-Final commit: "docs: add full documentation, tests, and AI usage log"
 
-
-## All the prompts
+## All the Major prompts
 ----------------------------------------------------------------------
 The first initial 8 prompts are here:
 
@@ -171,6 +193,7 @@ Test all three endpoints on /docs, including the fully booked 409 case.
 Commit: "feat: add booking creation, lookup, and cancellation endpoints"
 
 -------------
+
 Prompt 5 — Frontend: Express + UI Shell
 Inside /frontend, create server.js:
 - Express app on port 3000
@@ -375,10 +398,10 @@ USER_GUIDE.md — write at root:
     -d '{"flight_id":1,"passenger_name":"Ali Khan","passport_number":"AB1234567","seat_number":"14A"}'
   curl -X DELETE http://localhost:8000/bookings/FH-A1B2C3
 
-  ------------------------------------------------------------------
+------------------------------------------------------------------------
 
-  Fixes:
-  The seed data currently uses only airport codes. Update the following:
+Fixes:
+The seed data currently uses only airport codes. Update the following:
 
 In /backend/models.py, add two new columns to the Flight model:
 - origin_code (str) — e.g. "KHI"
@@ -525,7 +548,7 @@ Commit: "feat: redesign flight cards to full-width horizontal layout"
 -------------------------------------------------------------------------------
 (Prompts for further enhancements)
 
-prompt 11 (Backend: Seat Map Endpoint + Frontend Integration)
+prompt 10 (Backend: Seat Map Endpoint + Frontend Integration)
 
 Task: Implement Visual Seat Map with Live Availability
 Update the application to include a visual seat selection system. All code must adhere to the marking rubric, ensuring high code quality, correct HTTP codes, and proper documentation.
@@ -600,3 +623,4 @@ Prevent submission and show an error if selectedSeat is null.
 Pass selectedSeat as the seat_number in the POST request.
 
 Commit: feat: add interactive seat picker with live availability map
+

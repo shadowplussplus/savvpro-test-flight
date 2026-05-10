@@ -144,10 +144,12 @@ def get_bookings(
     if ref:
         conditions.append(Booking.booking_reference == ref)
     if name:
-        conditions.append(Booking.passenger_name.ilike(f"%{name}%"))
+        conditions.append(Booking.passenger_name.ilike(name))
         
     if conditions:
-        query = query.filter(or_(*conditions))
+        from sqlalchemy import and_
+        query = query.filter(and_(*conditions))
+        
     return query.order_by(Booking.created_at.desc()).all()
 
 @app.delete("/bookings/{booking_reference}", response_model=BookingOut)

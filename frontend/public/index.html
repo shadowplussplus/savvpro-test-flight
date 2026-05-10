@@ -23,12 +23,15 @@
         <div class="section-greeting" id="section-greeting">Welcome back! Where would you like to go?</div>
     </div>
 
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden"></div>
+
     <div class="container">
         <!-- Search Section -->
         <section id="search-section">
             <form id="search-form" class="form-container">
-                <input type="text" id="origin" placeholder="Origin (e.g. KHI)">
-                <input type="text" id="destination" placeholder="Destination (e.g. LHE)">
+                <input type="text" id="origin" placeholder="Origin (e.g. KHI)" required>
+                <input type="text" id="destination" placeholder="Destination (e.g. LHE)" required>
                 <input type="date" id="date">
                 <button type="submit" class="btn-primary">Search</button>
                 <button type="button" id="clear-search" class="btn-orange">Clear</button>
@@ -44,6 +47,7 @@
                 <input type="text" id="lookup-ref" placeholder="Booking Reference">
                 <input type="text" id="lookup-name" placeholder="Passenger Name">
                 <button type="submit" class="btn-primary">Search Bookings</button>
+                <button type="button" id="clear-lookup" class="btn-orange">Clear</button>
             </form>
             <div id="bookings-results">
                 <!-- Bookings will be populated here -->
