@@ -109,7 +109,7 @@ A solid test scaffold with correct fixture patterns.
 ### Phase 7 — Frontend
 
 **Prompt:**
-> "Build a single-page HTML/CSS/JS frontend for a flight booking system. Design aesthetic: aviation luxury, deep navy background (#0a0f1e), gold (#c9a84c) accents, Playfair Display for headings, DM Sans for body. Features: flight search with dropdowns (origin, destination) and date picker; results as flight cards showing route, times, duration, price, available seats; a booking modal with an interactive seat map (30 rows × 6 cols, A-F, aisle gap between C and D, colour-coded: free/taken/selected); passenger info form with validation; a boarding-pass style confirmation; bookings search by name or reference with cancel button. Use CSS variables. No frameworks — pure HTML/JS."
+> "Build a single-page HTML/CSS/JS frontend for a flight booking system. Design aesthetic: aviation clean-modern, teal-dark background (#0B2E33) with light seafoam page background (#eef7f8), teal (#4F7C82) and dark teal (#0B2E33) as primary colors, warm amber-gold (#f59e0b) for CTAs and accents, Sora for all typography, JetBrains Mono for IATA codes / references / seat labels. Features: flight search hero panel with dark gradient background (linear-gradient #0B2E33 → #4F7C82), dropdowns (origin, destination) and date picker with white-on-dark field styling, available-seats-only toggle; results as flight cards (white cards, teal hover border, airline emoji logo) showing route IATA codes, city names, departure/arrival times, duration, airline name, cabin class badge (teal pill for Economy, amber-gold gradient for Business), seat availability, and per-seat price; a booking modal (bottom-sheet on mobile, centered on desktop) with a flight summary strip, an interactive seat map (30 rows × 6 cols A–F, aisle gap between C and D, color-coded: free=white/teal-border, taken=red-tint, selected=teal-to-dark-teal gradient with glow); passenger info form with validation (name, passport number); a boarding-pass style confirmation with teal gradient header, monospace reference code, dashed divider; bookings search by name or reference with cancel confirmation dialog. No frameworks — pure HTML/JS."
 
 **What AI produced:**
 The overall layout and visual direction were on-target.
@@ -122,17 +122,5 @@ The overall layout and visual direction were on-target.
 5. Confirmation modal's boarding-pass "torn edge" effect (pseudo-elements) clipped at the modal boundary. Added `overflow: visible` to the modal body and adjusted z-index layering.
 
 ---
-
-## Summary Assessment of AI Performance
-
-| Area                  | AI Quality | Human Correction Needed |
-|-----------------------|------------|--------------------------|
-| ORM model structure   | ★★★★☆     | Minor — pragma, cap guard |
-| Pydantic schemas      | ★★★☆☆     | Seat regex, method sig    |
-| FastAPI routing       | ★★★☆☆     | Route ordering bug        |
-| Business logic        | ★★★★☆     | Seat guard, privacy bug   |
-| Test structure        | ★★★☆☆     | Scope, in-memory DB issue |
-| Frontend JS/CSS       | ★★★★☆     | Set logic, z-index, toast |
-| Architecture planning | ★★★★★     | Used directly             |
 
 **Key pattern:** AI is excellent at producing the *shape* of correct code but misses subtle runtime bugs (route ordering, SQLite threading, set inversion logic). Every output required reading and testing before committing. The discipline of reviewing AI output is the most important skill demonstrated here.
